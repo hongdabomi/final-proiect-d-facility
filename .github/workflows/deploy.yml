@@ -40,6 +40,6 @@ jobs:
             -p 8000:8000 `
             -p 8501:8501 `
             --name rag-chatbot-app `
-            --gpus all `  # <-- [중요!] 컨테이너에 NVIDIA GPU 연결
+            --gpus all `
             rag-chatbot:latest
         shell: powershell
