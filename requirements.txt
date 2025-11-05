@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+streamlit
+requests
+torch
+transformers
+langchain
+langchain-community
+langchain-huggingface
+chromadb
+pymupdf4llm
+bitsandbytes
+accelerate
+sentence-transformers
+rank_bm25
