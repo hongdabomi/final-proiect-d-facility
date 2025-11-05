@@ -21,7 +21,7 @@ jobs:
       - name: Build Docker Image
         run: |
           docker build -t rag-chatbot:latest .
-        shell: pwsh
+        shell: powershell
 
       # 5. 기존 컨테이너 중지 및 삭제
       # (실패해도 다음 단계로 진행)
@@ -29,7 +29,7 @@ jobs:
         run: |
           docker stop rag-chatbot-app
           docker rm rag-chatbot-app
-        shell: pwsh
+        shell: powershell
         continue-on-error: true
 
       # 6. 새 컨테이너 실행
@@ -42,4 +42,4 @@ jobs:
             --name rag-chatbot-app \
             --gpus all \  # <-- [중요!] 컨테이너에 NVIDIA GPU 연결
             rag-chatbot:latest
-        shell: pwsh
+        shell: powershell
