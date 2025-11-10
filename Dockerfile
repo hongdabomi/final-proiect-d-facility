@@ -23,7 +23,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # 6. 애플리케이션 코드 복사
 COPY . .
 
-# 7. 포트 노출 (FastAPI: 8000, Streamlit: 8501)
+# 7. 포트 노출 (FastAPI: 8000, Streamlit: 8501) 
 EXPOSE 8000
 EXPOSE 8501
 
