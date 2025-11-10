@@ -23,14 +23,11 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # 6. 애플리케이션 코드 복사
 COPY . .
 
-# 7. 포트 노출 (FastAPI: 8000, Streamlit: 8501) 
+# 7. 포트 노출 (FastAPI: 8000, Streamlit: 8501)
 EXPOSE 8000
 EXPOSE 8501
 
 # 8. 시작 스크립트 실행
-#COPY start.sh /start.sh 
-#RUN chmod +x /start.sh && sed -i 's/\r$//' /start.sh
-#CMD ["/bin/bash", "/start.sh"]...
 COPY start.sh /start.sh
 RUN chmod +x /start.sh
 CMD ["/start.sh"]
