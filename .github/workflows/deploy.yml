@@ -17,10 +17,8 @@ jobs:
       - name: Stop and remove old container (force)
         shell: powershell
         run: |
-          $id = docker ps -aq --filter "name=^rag-chatbot-app$"
-          if ($id) {
-            docker rm -f $id
-          }
+          $cid = docker ps -q --filter "publish=8000"
+          if ($cid) { docker rm -f $cid }
 
       # 3) 이미지 빌드
       - name: Build Docker image
