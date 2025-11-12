@@ -17,10 +17,12 @@ jobs:
       - name: Stop and remove old container (force)
         shell: powershell
         run: |
-          $id = docker ps -aq --filter "name=^rag-chatbot-app$"
-          if ($id) {
-            docker rm -f $id
+          $existing = docker ps -aq --filter "name=^rag-chatbot-app$"
+          if ($existing) {
+            Write-Host "Removing existing rag-chatbot-app container..."
+            docker rm -f $existing
           }
+
 
       # 3) 이미지 빌드
       - name: Build Docker image
