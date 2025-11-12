@@ -29,5 +29,8 @@ EXPOSE 8501
 
 # 8. 시작 스크립트 실행
 COPY start.sh /start.sh
-RUN chmod +x /start.sh
-CMD ["/start.sh"]
+RUN sed -i 's/\r$//' /start.sh && chmod +x /start.sh
+
+EXPOSE 8000 8501
+CMD ["bash","-lc","/start.sh"]
+
