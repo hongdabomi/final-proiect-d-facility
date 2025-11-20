@@ -13,6 +13,7 @@ DOCSTORE_DIR = OUTPUT_DIR + '/docstore' # ParentDocumentRetriever Docstore 경�
 EMBEDDING_MODEL_NAME = "Snowflake/snowflake-arctic-embed-l-v2.0"
 CACHE_FOLDER = OUTPUT_DIR + '/model' # 모델 캐시 저장 경로
 
+
 # 임베딩 모델의 torch_dtype 및 device 설정
 MODEL_KWARGS = {
     "torch_dtype": torch.float16,

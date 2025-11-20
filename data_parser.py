@@ -9,8 +9,8 @@ from langchain_core.documents import Document
 from langchain.document_loaders import DataFrameLoader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from config import (
-    INITIAL_CHUNK_SIZE, INITIAL_CHUNK_OVERLAP, CHILD_CHUNK_SIZE, 
-    CHILD_CHUNK_OVERLAP, PARENT_CHUNK_SIZE, PARENT_CHUNK_OVERLAP
+    DEFAULT_CHUNK_SIZE, DEFAULT_CHUNK_OVERLAP, # 이 상수 사용
+    CHILD_CHUNK_SIZE, CHILD_CHUNK_OVERLAP, PARENT_CHUNK_SIZE, PARENT_CHUNK_OVERLAP
 )
 
 # --- 텍스트 클리닝 및 PDF 메타데이터 추출 함수 (원본 RAG.ipynb의 로직) ---
@@ -77,8 +77,8 @@ def get_text_splitter() -> RecursiveCharacterTextSplitter:
     """주요 청킹에 사용될 RecursiveCharacterTextSplitter 인스턴스를 반환합니다."""
     # 원본 RAG.ipynb의 RecursiveCharacterTextSplitter 로직
     return RecursiveCharacterTextSplitter(
-        chunk_size=INITIAL_CHUNK_SIZE, 
-        chunk_overlap=INITIAL_CHUNK_OVERLAP
+        chunk_size=DEFAULT_CHUNK_SIZE, # INITIAL_CHUNK_SIZE -> DEFAULT_CHUNK_SIZE 로 수정
+        chunk_overlap=DEFAULT_CHUNK_OVERLAP # INITIAL_CHUNK_OVERLAP -> DEFAULT_CHUNK_OVERLAP 로 수정
     )
 
 def add_title_to_content(doc: Document) -> Document:

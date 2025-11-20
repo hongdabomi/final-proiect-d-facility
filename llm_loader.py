@@ -10,7 +10,7 @@ from data_parser import (
     get_text_splitter, load_documents_from_csv, add_title_to_content
 )
 from vector_store import (
-    load_embedding_model, initialize_empty_vectordb, delete_collection, 
+    load_embedding_model, initialize_chroma_db, delete_collection, # initialize_empty_vectordb 대신 initialize_chroma_db 임포트
     add_documents_to_db
 )
 from retriever import (
@@ -100,7 +100,8 @@ def build_full_rag_components():
     # 2. 임베딩 모델 및 DB 초기화
     embedding_model = load_embedding_model() # vector_store.py
     delete_collection(VECTODB_DIR, COLLECTION_NAME) # vector_store.py (중복 방지)
-    vectordb = initialize_empty_vectordb(embedding_model) # vector_store.py
+    # initialize_empty_vectordb 대신 initialize_chroma_db를 사용하여 ChromaDB 초기화
+    vectordb = initialize_chroma_db(embedding_model, VECTODB_DIR, COLLECTION_NAME) 
 
     # 3. 문서 로딩 및 청킹
     doc_list = []
@@ -174,6 +175,6 @@ if __name__ == "__main__":
     # extract_section 함수를 data_parser.py에 복사하여 이전에 실행했어야 함.
     # 코랩에서 실행 시 12번 셀의 PDF 파싱 코드를 먼저 실행하여 CSV 파일을 생성해야 합니다.
     
-    # main()
+    main()
     print("성공적인 실행을 위해 코랩에서 PDF 파싱 후 생성된 CSV 파일이 '/content/drive/MyDrive/RAG 실습/output/parsed'에 있어야 합니다.")
     print("LLM 로드에 시간이 오래 걸리므로, 필요 시 main() 함수를 주석 해제 후 사용하세요.")
