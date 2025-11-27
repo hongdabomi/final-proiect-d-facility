@@ -3,13 +3,13 @@ uvicorn
 streamlit
 requests
 torch
-transformers
+transformers>=4.44.2
 langchain
 langchain-community
 langchain-huggingface
 chromadb
 pymupdf4llm
 bitsandbytes
-accelerate
+accelerate>=0.30.1
 sentence-transformers
 rank_bm25
