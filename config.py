@@ -1,58 +1,49 @@
 # config.py
+import os
 import torch
 
-# --- 1. 파일 경로 설정 (Google Drive 기준) ---
-# 코랩 사용 시 Google Drive 마운트 필수.
-DIRECTORY = "/content/drive/MyDrive/RAG 실습/data"
-OUTPUT_DIR = "/content/drive/MyDrive/RAG 실습/output"
-PARSED_DIR = OUTPUT_DIR + '/parsed'
-VECTODB_DIR = OUTPUT_DIR + '/vectordb'
-DOCSTORE_DIR = OUTPUT_DIR + '/docstore' # ParentDocumentRetriever Docstore 경로
 
-# --- 2. 임베딩 모델 설정 (Sentence-Transformer) ---
-EMBEDDING_MODEL_NAME = "Snowflake/snowflake-arctic-embed-l-v2.0"
-CACHE_FOLDER = OUTPUT_DIR + '/model' # 모델 캐시 저장 경로
+# 원본코드 폴더 경로 (기본: 이 파일이 있는 폴더). 필요한 경우 환경변수 BASE_DIR로 오버라이드 가능.
+BASE_DIR = os.environ.get("BASE_DIR", os.path.dirname(os.path.abspath(__file__)))
+
+# 데이터 위치
+classroom_pdf_path = os.path.join(BASE_DIR, "data", "classroom_data.pdf")  # PDF 파일
+data_dir = os.path.join(BASE_DIR, "data")  # 필요하면 여기에 다른 데이터도 둘 수 있음
 
 
-# 임베딩 모델의 torch_dtype 및 device 설정
-MODEL_KWARGS = {
-    "torch_dtype": torch.float16,
-}
-ENCODE_KWARGS = {
-    "normalize_embeddings": True,
-    "prompt_name": "query"
-}
-DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
+# 출력 / 벡터 DB / 문서 저장 폴더
+output_dir = os.path.join(BASE_DIR, "output")
+parsed_dir = os.path.join(output_dir, "parsed")
+vectordb_dir = os.path.join(output_dir, "vectordb")
+docstore_dir = os.path.join(output_dir, "docstore")
+cache_dir = os.path.join(BASE_DIR, "model_cache")
 
-# --- 3. 텍스트 분할 (청킹) 설정 ---
-DEFAULT_CHUNK_SIZE = 1024
-DEFAULT_CHUNK_OVERLAP = 102
+# 디바이스 
+device = "cuda:0" if torch.cuda.is_available() else "cpu"
 
-# ParentDocumentRetriever 청킹 (원본 코드에 없으므로 기본값 유지)
-CHILD_CHUNK_SIZE = 256
-CHILD_CHUNK_OVERLAP = 51
-PARENT_CHUNK_SIZE = 512
-PARENT_CHUNK_OVERLAP = 77
+# 임베딩
+emb_model_name = "Snowflake/snowflake-arctic-embed-l-v2.0"
+encode_kwargs = {"normalize_embeddings": True, "prompt_name": "query"}
+emb_torch_dtype = torch.float16
 
-# --- 4. 벡터 저장소 및 검색 설정 ---
-COLLECTION_NAME = 'security_info'
-SIMPLE_RETRIEVER_K = 5
-BM25_RETRIEVER_K = 5
-ENSEMBLE_WEIGHTS = [0.45, 0.55] # BM25, VectorDB 순서
+# 청킹
+text_chunk_size = 1024
+text_chunk_overlap = 102
+child_chunk_size = 256
+child_chunk_overlap = 51
+parent_chunk_size = 512
+parent_chunk_overlap = 77
 
-# --- 5. 리랭커 (Reranker) 설정 ---
-RERANKER_MODEL_NAME = 'dragonkue/bge-reranker-v2-m3-ko'
-RERANKER_TOP_N = 3
 
-# --- 6. LLM 설정 (Qwen3-4B) ---
-LLM_MODEL_NAME = "Qwen/Qwen3-4B"
-# 양자화 설정 (원본 코드의 BitsAndBytesConfig)
-QUANTIZATION_CONFIG = {
-    "load_in_4bit": True,
-    "bnb_4bit_compute_dtype": torch.bfloat16,
-    "bnb_4bit_quant_type": "nf4"
-}
+# 벡터
+collection_name = "security_info"
+top_k = 5
 
-# --- 7. 기타 설정 ---
-SEED = 7
-SCORE_THRESHOLD = 0.8
+# 리랭커
+reranker_model_name = "dragonkue/bge-reranker-v2-m3-ko"
+
+# LLM 
+llm_model_name = "Qwen/Qwen3-4B"
+load_in_4bit = False
+# 생성 토큰 수 (CPU 환경이면 너무 크지 않게 설정)
+max_new_tokens = 256
