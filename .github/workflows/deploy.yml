@@ -23,6 +23,11 @@ jobs:
             docker rm -f $existing
           }
 
+      - name: Run RAG ingest script
+        shell: powershell
+        run: |
+          echo "Running ingest.py to build vector DB..."
+          python ingest.py          
 
       # 3) 이미지 빌드
       - name: Build Docker image
