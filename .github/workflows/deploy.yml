@@ -22,7 +22,14 @@ jobs:
             Write-Host "Removing existing rag-chatbot-app container..."
             docker rm -f $existing
           }
-
+          
+      - name: Install Python dependencies for ingest
+        shell: powershell
+        run: |
+          $PY = "C:\Program Files\Python314\python.exe"
+          & $PY -m pip install --upgrade pip
+          & $PY -m pip install -r requirements.txt
+          
       - name: Run RAG ingest script
         shell: powershell
         run: |
