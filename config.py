@@ -46,4 +46,4 @@ reranker_model_name = "dragonkue/bge-reranker-v2-m3-ko"
 llm_model_name = "Qwen/Qwen3-4B"
 load_in_4bit = False
 # 생성 토큰 수 (CPU 환경이면 너무 크지 않게 설정)
-max_new_tokens = 256
+max_new_tokens = 64 #일단 수정함 256에서 64로 

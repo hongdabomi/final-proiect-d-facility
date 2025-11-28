@@ -39,34 +39,32 @@ def build_ensemble_retriever(bm25_retriever, dense_retriever):
     )
 
 
-def load_reranker():
-    model_kwargs = {
-        "torch_dtype": torch.float16,
-    }
-    reranker_model = HuggingFaceCrossEncoder(
-        model_name=config.reranker_model_name,
-        model_kwargs={
-            "device": config.device,
-            "model_kwargs": model_kwargs,
-            "cache_dir": config.cache_dir,
-        },
-    )
-    return CrossEncoderReranker(model=reranker_model, top_n=3)
+# def load_reranker():
+#     model_kwargs = {
+#         "torch_dtype": torch.float16,
+#     }
+#     reranker_model = HuggingFaceCrossEncoder(
+#         model_name=config.reranker_model_name,
+#         model_kwargs={
+#             "device": config.device,
+#             "model_kwargs": model_kwargs,
+#             "cache_dir": config.cache_dir,
+#         },
+#     )
+#     return CrossEncoderReranker(model=reranker_model, top_n=3)
 
 
-def build_compression_retriever(ensemble_retriever, reranker):
-    return ContextualCompressionRetriever(
-        base_compressor=reranker,
-        base_retriever=ensemble_retriever,
-    )
+# def build_compression_retriever(ensemble_retriever, reranker):
+#     return ContextualCompressionRetriever(
+#         base_compressor=reranker,
+#         base_retriever=ensemble_retriever,
+#     )
 
 
 def build_full_retriever(vector_store, docs):
     dense, bm25 = build_basic_retrievers(vector_store, docs)
     ensemble = build_ensemble_retriever(bm25, dense)
-    reranker = load_reranker()
-    compression_retriever = build_compression_retriever(ensemble, reranker)
-    return compression_retriever
+    return ensemble
 
 
 def get_reldocs(retriever, query, score_threshold=0.8):
