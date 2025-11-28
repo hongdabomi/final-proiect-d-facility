@@ -55,7 +55,7 @@ class ChatResponse(BaseModel):
     answer: str
 
 
-# ----------------- 길찾기 모델 -----------------
+# 길찾기
 #주석 제거!
 class RouteRequest(BaseModel):
     start: str
@@ -67,7 +67,6 @@ class RouteResponse(BaseModel):
 app = FastAPI(lifespan=lifespan)
 
 
-# ----------------- /chat 엔드포인트 (그대로 유지) -----------------
 @app.post("/chat", response_model=ChatResponse)
 def handle_chat(request: ChatRequest):
     try:
@@ -91,7 +90,6 @@ def handle_chat(request: ChatRequest):
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-# ----------------- /route 엔드포인트 전체 주석 처리 -----------------
 #주석 제거 및 변경!
 @app.post("/route", response_model=RouteResponse)
 def get_route(req: RouteRequest):

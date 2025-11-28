@@ -10,7 +10,7 @@ CHAT_API_URL = os.getenv("API_URL", "http://127.0.0.1:8000/chat")
 
 # --- 사이드바 (안내 및 사용법) ---
 with st.sidebar:
-    st.header(" AI 캠퍼스 네비게이터")
+    st.header(" AI 캠퍼스 네비게이터 ")
     st.markdown("---")
     st.info("안녕하세요! 저는 **교내 강의실 및 시설 정보**를 신속하게 안내해 드리는 AI 가이드입니다. 복잡한 캠퍼스를 헤매지 마세요! ⏰")
     st.markdown("---")
