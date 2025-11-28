@@ -7,6 +7,9 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import uvicorn
 
+#추가!
+from route_core import calculate_path
+
 # 현재 파일 디렉터리를 PYTHONPATH에 추가 (uvicorn을 다른 위치에서 실행해도 로컬 모듈 인식)
 BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
@@ -52,15 +55,14 @@ class ChatResponse(BaseModel):
     answer: str
 
 
-# ----------------- 길찾기 관련 모델 주석 처리 -----------------
-"""
+# ----------------- 길찾기 모델 -----------------
+#주석 제거!
 class RouteRequest(BaseModel):
     start: str
     end: str
 
 class RouteResponse(BaseModel):
     path: list
-"""
 
 app = FastAPI(lifespan=lifespan)
 
@@ -90,14 +92,13 @@ def handle_chat(request: ChatRequest):
 
 
 # ----------------- /route 엔드포인트 전체 주석 처리 -----------------
-"""
+#주석 제거 및 변경!
 @app.post("/route", response_model=RouteResponse)
 def get_route(req: RouteRequest):
-    path = find_route_by_names(req.start, req.end)
+    path = calculate_path(req.start, req.end)
     if path is None:
         return RouteResponse(path=[])
-    return RouteResponse(path=[[int(x), int(y)] for (x, y) in path])
-"""
+    return RouteResponse(path=path)
 
 
 if __name__ == "__main__":
