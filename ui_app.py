@@ -57,13 +57,14 @@ with st.sidebar:
 REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "300"))
 
 st.set_page_config(page_title="캠퍼스 통합 챗봇", layout="centered")
-st.title("캠퍼스 통합 챗봇 (RAG 전용)")
+st.markdown("<h1 style='text-align: center;'>캠퍼스 통합 챗봇 (RAG 전용)</h1>", unsafe_allow_html=True)
 
-st.caption(
-    "- 시설/강의실/학교 정보 질문 → RAG(/chat) 사용\n"
-    "  예시: `6405에 컴퓨터 있어?`, `월당관 시계 맞아?`"
+caption_text = (
+    " 시설/강의실/학교 정보 질문 → RAG(/chat) 사용\n"
+    "  예시: <b>6405에 컴퓨터 있어?</b>, <b>월당관 시계 맞아?</b>"
 )
-
+st.markdown(f"<p style='text-align: center; font-size: 0.85em;'>{caption_text}</p>", unsafe_allow_html=True)
+st.divider()
 # ----------------- 세션 상태 초기화 -----------------
 if "messages" not in st.session_state:
     st.session_state.messages = []  # [{role, content, type, ...}]
