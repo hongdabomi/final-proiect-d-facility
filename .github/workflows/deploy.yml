@@ -53,6 +53,7 @@ jobs:
             -p 8501:8501 `
             --name rag-chatbot-app `
             --restart unless-stopped `
+            --gpus all `
             rag-chatbot:latest
 
       # 5) 기동 확인(헬스체크 대용): 8501 응답 대기 (최대 ~30초)
