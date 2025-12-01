@@ -4,7 +4,7 @@ from pathlib import Path
 
 from vector_store import load_embedding_model, vectorize_files
 
-# 현재 ingest.py가 있는 폴더 (원본코드)
+# 현재 ingest.py가 있는 폴더
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # 👉 PDF를 어디서 읽을지 기준 폴더
