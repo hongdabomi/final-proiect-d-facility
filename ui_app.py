@@ -4,9 +4,18 @@ import json
 import os
 from PIL import Image, ImageDraw
 import time
+# 추가!
+import pathfinder 
 
 # ----------------- 공통 설정 -----------------
 CHAT_API_URL = os.getenv("API_URL", "http://127.0.0.1:8000/chat")
+#추가 !
+ROUTE_API_URL = os.getenv("ROUTE_API_URL", "http://127.0.0.1:8000/route")
+
+# 추가 ! 지도 파일 설정
+MAP_PATH = os.path.join("data", "map.jpg")
+OUTPUT_DIR = "output"
+os.makedirs(OUTPUT_DIR, exist_ok=True) 
 
 # --- 사이드바 (안내 및 사용법) ---
 with st.sidebar:
@@ -22,37 +31,9 @@ with st.sidebar:
     """)
     st.markdown("---")
 
-    # 3. 캠퍼스 지도 섹션 (새로 추가된 부분)
-# 지도 파일이 존재하는지 확인
-# if os.path.exists(MAP_FILE_PATH):
-    # try:
-    #     # 1. 이미지 파일 로드
-    #     map_image = Image.open(MAP_FILE_PATH)
-        
-    #     # 2. 지도 이미지 표시
-    #     # use_column_width=True로 설정하여 사이드바 너비에 맞게 이미지를 조정합니다.
-    #     st.sidebar.image(
-    #         map_image, 
-    #         caption="캠퍼스 지도 이미지", 
-    #         use_column_width=True
-    #     )
-
-    #     # 3. 지도 보기 글귀 추가 (버튼 대신 간단한 설명 텍스트)
-    #     # 이미지 아래에 추가하여 현재 표시된 것이 캠퍼스 지도임을 강조합니다.
-    #     st.sidebar.markdown(
-    #         """
-    #         **현재 표시된 캠퍼스 지도 보기**
-    #         """
-    #     )
-
-#     except Exception as e:
-#         st.sidebar.error(f"지도 이미지 로드 오류: 파일 형식 또는 권한을 확인하세요. ({e})")
-# else:
-#     st.sidebar.warning(f"지도 파일을 찾을 수 없습니다: {MAP_FILE_PATH} 경로를 확인하세요.")
-
-# 길찾기 비활성화
-# ROUTE_API_URL = os.getenv("ROUTE_API_URL", "http://127.0.0.1:8000/route")
-# MAP_PATH = os.getenv("MAP_PATH", "data/map.jpg")
+    # 추가!? # 3. 캠퍼스 지도 섹션 (새로 추가된 부분)?
+    if os.path.exists(MAP_PATH):
+        st.image(MAP_PATH, caption="캠퍼스 지도", use_column_width=True)
 
 REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "300"))
 
@@ -71,67 +52,42 @@ if "messages" not in st.session_state:
 # ----------------- 이전 대화 출력 -----------------
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
-        # 길찾기 이미지 표시 부분 → 비활성화
-        # if msg.get("type") == "route":
-        #     st.markdown(msg["content"])
-        #     if "image" in msg and msg["image"] is not None:
-        #         st.image(msg["image"], caption=msg.get("caption", "경로 지도"))
-        # else:
+        #수정!
         st.markdown(msg["content"])
+        if "image" in msg:
+            st.image(msg["image"], caption="경로 안내")
 
-# ----------------- 길찾기 문장 파싱 함수 (전체 주석 처리) -----------------
+# ----------------- 길찾기 문장 파싱 함수 (주석 해제 및 수정 !) -----------------
 
-# def parse_route_from_text(text: str):
-#     text = text.strip()
+def parse_route_from_text(text: str):
+    text = text.strip()
+    start = None
+    end = None
 
-#     start = None
-#     end = None
+    if "에서" in text:
+        try:
+            parts = text.split("에서", 1)
+            start = parts[0].strip()
+            rest = parts[1]
+            if "까지" in rest: end = rest.split("까지")[0].strip()
+            elif "가는" in rest: end = rest.split("가는")[0].strip()
+            elif "로" in rest: end = rest.split("로")[0].strip()
+            else: end = rest.strip()
+        except: pass
+    elif "->" in text:
+        try:
+            parts = text.split("->")
+            start = parts[0].strip()
+            end = parts[1].strip()
+        except: pass
 
-#     # "에서 ~까지" 패턴
-#     if "에서" in text and "까지" in text:
-#         try:
-#             before_eseo, after_eseo = text.split("에서", 1)
-#             between, _ = after_eseo.split("까지", 1)
-#             start = before_eseo.strip()
-#             end = between.strip()
-#         except ValueError:
-#             pass
+    def clean_name(name):
+        if not name: return None
+        for w in ["으로", "길", "알려줘", "어떻게", "가나요", "경로"]:
+            name = name.replace(w, "")
+        return name.strip()
 
-#     # "->" 또는 "→" 패턴
-#     if (start is None or end is None) and ("->" in text or "→" in text):
-#         arrow = "->" if "->" in text else "→"
-#         try:
-#             s, e = text.split(arrow, 1)
-#             start = s.strip()
-#             end = e.strip()
-#         except ValueError:
-#             pass
-
-#     # "출발, 도착" 패턴
-#     if (start is None or end is None) and ("," in text):
-#         try:
-#             s, e = text.split(",", 1)
-#             start = s.strip()
-#             end = e.strip()
-#         except ValueError:
-#             pass
-
-#     # 길찾기 불용어 제거
-#     def clean_name(name: str):
-#         for token in ["가는 길 알려줘", "가는 법 알려줘", "길 알려줘", "어떻게 가나요",
-#                       "어떻게 가", "가는 길", "까지", "에서"]:
-#             name = name.replace(token, "")
-#         return name.strip()
-
-#     if start:
-#         start = clean_name(start)
-#     if end:
-#         end = clean_name(end)
-
-#     if not start or not end:
-#         return None, None
-
-#     return start, end
+    return clean_name(start), clean_name(end)
 
 
 # ----------------- 메인 챗봇 입력 -----------------
@@ -143,8 +99,8 @@ if prompt := st.chat_input("메시지를 입력하세요..."):
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # 길찾기 판단 비활성화
-    # start, end = parse_route_from_text(prompt)
+    # 길찾기 판단 활성화 !
+    start, end = parse_route_from_text(prompt)
 
     # 길찾기 코드 전체 비활성화
     
