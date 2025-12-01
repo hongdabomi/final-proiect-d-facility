@@ -7,6 +7,85 @@ import time
 # 추가!
 import pathfinder 
 
+st.set_page_config(
+    page_title="Campus NaviBot",
+    page_icon="🏫",
+    layout="centered"
+)
+
+# 화려한 UI를 위한 CSS 주입
+st.markdown("""
+    <style>
+    /* 1. 전체 배경: 움직이는 그라데이션 애니메이션 (Flashy!) */
+    .stApp {
+        background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+        background-size: 400% 400%;
+        animation: gradient 15s ease infinite;
+    }
+    
+    @keyframes gradient {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    /* 2. 메인 타이틀 스타일링 */
+    h1 {
+        color: white;
+        text-shadow: 2px 2px 4px #000000;
+        font-family: 'Sans-serif';
+        text-align: center;
+        padding-bottom: 20px;
+        border-bottom: 2px solid rgba(255,255,255,0.5);
+    }
+
+    /* 3. 채팅 메시지 컨테이너 스타일 (Glassmorphism 효과) */
+    [data-testid="stChatMessage"] {
+        background-color: rgba(255, 255, 255, 0.85); /* 반투명 흰색 */
+        border-radius: 15px;
+        padding: 15px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 10px;
+        border: 1px solid rgba(255,255,255,0.5);
+    }
+
+    /* 사용자 메시지 아이콘 배경색 변경 */
+    [data-testid="stChatMessage"] [data-testid="stChatMessageAvatarUser"] {
+        background-color: #e73c7e !important;
+    }
+
+    /* 봇 메시지 아이콘 배경색 변경 */
+    [data-testid="stChatMessage"] [data-testid="stChatMessageAvatarAssistant"] {
+        background-color: #23a6d5 !important;
+    }
+
+    /* 4. 입력창 스타일링 */
+    .stChatInputContainer {
+        padding-bottom: 20px;
+    }
+    
+    /* 입력창 내부 박스 */
+    [data-testid="stChatInput"] {
+        background-color: rgba(255, 255, 255, 0.9) !important;
+        border-radius: 30px !important;
+        border: 2px solid #23a6d5 !important;
+        color: black !important;
+    }
+    
+    /* 5. 알림 메시지 (Status) 스타일 강화 */
+    .stAlert {
+        background-color: rgba(255, 255, 255, 0.95);
+        border-radius: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+# 헤더 추가 (제목)
+st.markdown("<h1 style='text-align: center;'>🏫 Campus NaviBot</h1>", unsafe_allow_html=True)
+st.caption("🎓 학교 건물 길찾기 & 강의실 정보 AI 도우미")
+st.divider()
+
 # ----------------- 공통 설정 -----------------
 CHAT_API_URL = os.getenv("API_URL", "http://127.0.0.1:8000/chat")
 #추가 !
@@ -105,54 +184,76 @@ if prompt := st.chat_input("메시지를 입력하세요..."):
 
     # 길찾기 코드 전체 비활성화
     
-    # if start and end:
-    #     ... (전체 주석)
-    
+    # ----------------- 메인 챗봇 입력 -----------------
+if prompt := st.chat_input("질문을 입력하세요..."):
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    with st.chat_message("user"):
+        st.markdown(prompt)
 
-    # ---------- RAG(/chat) 응답 처리 ----------
-    with st.chat_message("assistant"):
-        progress_placeholder = st.empty()
-        
-        progress_placeholder.progress(0, text="🧭 최적의 경로를 검색 중...")  
-        answer = ""
-        try:
-            payload = {"query": prompt}
+    start_node, end_node = parse_route_from_text(prompt)
 
-            progress_placeholder.progress(30, text="🚀 서버와 통신 중...")
+    # ================= [A] 길찾기 모드 =================
+    if start_node and end_node:
+        with st.chat_message("assistant"):
+            status = st.empty()
+            status.info(f"🏃‍♂️ **{start_node}**에서 **{end_node}**까지 경로를 계산합니다...")
+            
+            try:
+                response = requests.post(
+                    ROUTE_API_URL, 
+                    json={"start": start_node, "end": end_node},
+                    timeout=10
+                )
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    path_coords = data.get("path", [])
+                    
+                    if path_coords:
+                        path_tuples = [tuple(p) for p in path_coords]
+                        
+                        # 파일 저장 없이 이미지 객체 반환
+                        result_img = pathfinder.draw_path_on_map(MAP_PATH, path_tuples, save_path=None)
+                        
+                        if result_img:
+                            status.success("✅ 경로 탐색 완료!")
+                            st.image(result_img, caption=f"{start_node} → {end_node}")
+                            
+                            st.session_state.messages.append({
+                                "role": "assistant", 
+                                "content": f"**{start_node}**에서 **{end_node}**로 가는 최적 경로입니다.",
+                                "image": result_img 
+                            })
+                        else:
+                            status.error("❌ 지도 이미지를 생성할 수 없습니다.")
+                    else:
+                        msg = f"❌ '{start_node}'에서 '{end_node}'로 가는 길을 찾을 수 없습니다."
+                        status.warning(msg)
+                        st.session_state.messages.append({"role": "assistant", "content": msg})
+                else:
+                    status.error("서버 통신 오류")
+            except Exception as e:
+                status.error(f"오류 발생: {e}")
 
-            response = requests.post(
+    # ================= [B] 일반 대화 (RAG) 모드 =================
+    else:
+        with st.chat_message("assistant"):
+            progress = st.empty()
+            progress.text("🤖 답변 생성 중...")
+            
+            try:
+                response = requests.post(
                     CHAT_API_URL,
-                    json=payload,
+                    json={"query": prompt},
                     timeout=REQUEST_TIMEOUT,
                 )
                 
-            progress_placeholder.progress(70, text="✅ 응답 수신 완료, 답변 생성 중...")
-                
-            if response.status_code == 200:
-                payload = response.json()
-                answer = payload.get("answer")
-            if not answer or not answer.strip():
-                        answer = "정보를 찾을 수 없습니다."
-            else:
-                    answer = f"오류: {response.status_code} - {response.text}"
-                    progress_placeholder.progress(100, text="🎉 길 안내 완료!")
-        except requests.exceptions.RequestException as e:
-                answer = f"API 서버 연결 오류: {e} (API 주소: {CHAT_API_URL})"
-        except ValueError:
-                answer = "응답 처리 중 오류 발생 (JSON 파싱 실패)"
-        except Exception as e:
-                answer = f"예상치 못한 오류 발생: {e}"
-
-        st.markdown(answer)
-        progress_placeholder.progress(100, text="⚠️ 오류 발생!")
-        
-        time.sleep(0.5) 
-        progress_placeholder.empty() 
-        
-    st.session_state.messages.append(
-        {
-            "role": "assistant",
-            "content": answer,
-            "type": "rag",
-        }
-    )
+                if response.status_code == 200:
+                    answer = response.json().get("answer", "죄송합니다. 답변을 생성하지 못했습니다.")
+                    progress.empty()
+                    st.markdown(answer)
+                    st.session_state.messages.append({"role": "assistant", "content": answer})
+                else:
+                    progress.error(f"API 오류: {response.status_code}")
+            except Exception as e:
+                progress.error(f"연결 오류: {e}")
