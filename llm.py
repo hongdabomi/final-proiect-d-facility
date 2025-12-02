@@ -99,7 +99,7 @@ def get_answer(series, pipe):
         prompt = series["prompt_templated"]
         raw = pipe(
             prompt,
-            max_new_tokens=getattr(config, "max_new_tokens", 256),
+            max_new_tokens=getattr(config, "max_new_tokens", 64),#원래 256에서 64로 변경함 
             do_sample=False,
         )
         series["raw_answer"] = raw
