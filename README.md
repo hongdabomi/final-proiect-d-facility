@@ -61,7 +61,7 @@
 
 ## 시스템 아키텍처
 
-<img src="image/architecture.png", width="150px">
+<img src="image/architecture.png" width="600px">
 - **Frontend:** Streamlit을 활용한 직관적인 웹 인터페이스 구성
 - **Backend:** Python 기반의 데이터 처리 및 경로 탐색 알고리즘
 - **Data:** 강의실 위치, 시설 정보 등을 구조화된 데이터(pdf)로 관리
