@@ -17,9 +17,9 @@
 
 ---
 
-## 개요
-- **프로젝트 이름:** SKHU Wayfinder (가칭)
-- **주제:** 성공회대학교 강의실 길 찾기 및 강의실 내부 시설 정보를 제공하는 챗봇 서비스
+# 개요
+- **프로젝트 이름:** SKHU Campus NaviBot
+- **주제:** 성공회대학교 강의실 길 찾기를 제공하고 강의실 내부 시설 정보를 알려주는 챗봇 서비스
 - **개발 환경 및 언어:**
   
   ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
@@ -32,7 +32,7 @@
 
 ---
 
-## 기획 의도 및 배경
+# 기획 의도 및 배경
 
 ### 📘 문제점 (Problem)
 성공회대학교는 캠퍼스 구조가 복잡하여 신입생이나 외부인이 강의실을 찾기 어렵다는 문제가 지속적으로 제기되었습니다. 또한, 강의실 내부 정보에 대한 접근성이 낮아 다음과 같은 불편함이 있었습니다.
@@ -49,7 +49,7 @@
 
 ---
 
-## 주요 기능
+# 주요 기능
 
 | 기능 | 설명 |
 | :--- | :--- |
@@ -59,7 +59,7 @@
 
 ---
 
-## 시스템 아키텍처
+# 시스템 아키텍처
 
 <img src="image/architecture.png" width="600px">
 - **Frontend:** Streamlit을 활용한 직관적인 웹 인터페이스 구성
@@ -67,6 +67,46 @@
 - **Data:** 강의실 위치, 시설 정보 등을 구조화된 데이터(pdf)로 관리
 
 --- 
+# 오픈소스 및 기술 스택 통합
+
+### FastAPI (api_server.py)
+- `/chat`: **LLM + RAG 기반** 시설 안내 응답 생성
+-` /route`: **Dijkstra 기반** 최단 경로 탐색 API 제공
+- **lifespan 이벤트**로** LLM·벡터스토어** 선로드 ->지연 최소화
+
+### Streamlit (ui_app.py)
+- `CHAT_API_URL` / `ROUTE_API_URL` 로 FastAPI에 REST 호출
+- `path_drawer.py`에서 생성한 경로 이미지를 Base64로 받아 즉시 렌더링
+- 사용자/챗봇 메시지가 구분된 **대화형 인터페이스** 제공
+
+### LangChain + ChromaDB + HuggingFace
+- PDF 로딩·청킹·벡터화
+- dense/BM25 앙상블
+- HF 임베딩/LLM 파이프라인.
+
+### Docker 
+- GPU 런타임 컨테이너
+- `start.sh`로 FastAPI+Streamlit 동시 기동.
+
+### GitHub Actions
+- self-hosted runner 기반 자동 빌드/재기동
+(`.github/workflows/deploy.yml`).
+
+
+# 시스템 아키텍처 & 데이터 흐름
+- Streamlit UI (`ui_app.py`) : 입력 분기(길찾기/시설 QnA), 지도 렌더링, 챗 히스토리 관리.
+- FastAPI (`api_server.py`) : `/chat`(RAG 기반 질의응답), `/route`(다익스트라 최단경로).
+- RAG 파이프라인(`ingest.py`) : PDF 벡터화 → Chroma(`output/vectordb`) persist → 서비스 기동 시 `llm.py`가 벡터스토어+PDF를 로드해 dense+BM25 앙상블 리트리버 구성.
+- 모델 스택: 임베딩 `Snowflake/snowflake-arctic-embed-l-v2.0`, LLM `Qwen/Qwen3-4B`(CPU fp32/GPU fp16, 4bit 옵션 지원), 캐시 `model_cache/`.
+- 경로 탐색: `route_core.py`가 `data/nodes.json`을 WALKABLE 노드 그래프로 구성 후 다익스트라로 최단 경로 좌표 리스트 반환, `path_drawer.py`가 `data/map.jpg` 위에 경로 시각화.
+- 데이터 : `data/classroom_data.pdf`(시설 정보), `data/nodes.json`(그래프), `data/map.jpg`/`map2.jpg`(지도), 결과물은 `output/` 하위에 저장.
+
+### 3) 운영/배포 현황
+- **배포 URL:** [http://192.168.63.18:8501](http://192.168.63.18:8501) *(교내망 접속 필요)*  
+  - 포트 8501: Streamlit, 포트 8000: FastAPI.
+- **컨테이너 운영:** `Dockerfile` + `start.sh` 사용. `start.sh`가 FastAPI(백그라운드) → Streamlit(포그라운드) 순서로 실행.
+- **리소스 요구사항:** GPU 사용 시 fp16 권장, 메모리 부족 시 `config.max_new_tokens` 축소 또는 `config.load_in_4bit=True`로 경량화.
+
 
 ## 시연 영상 및 스크린샷
 
@@ -82,7 +122,16 @@
 
 ---
 
-## 서비스 이용 가이드 
+# 자동화 배포 (CI/CD)
+- **트리거:** `main` 브랜치 `git push`.
+- **플로우:** checkout → docker build → 기존 컨테이너 stop/rm → 새 컨테이너 run(`--gpus all`, `--restart unless-stopped`, 8000/8501 포트).
+- **파일:** `.github/workflows/deploy.yml`
+- **전제:** self-hosted runner에 Docker+GPU 준비(확인 완료), 모델 캐시 유지 필요 시 `-v /host/model_cache:/app/model_cache` 마운트로 수정 가능.
+
+# API 스펙 (요약)
+- `POST /chat` — 요청: `{"query": "7207에 콘센트 있어?"}` → 응답: `{"answer": "..."}`
+- `POST /route` — 요청: `{"start": "새천년관", "end": "미가엘관"}` → 응답: `{"path": [[x1,y1], [x2,y2], ...]}` (없으면 빈 리스트)
+# 서비스 이용 가이드 
 
 본 서비스는 별도의 설치 없이 웹 브라우저를 통해 접속하여 이용할 수 있습니다.
 
@@ -109,11 +158,20 @@ git clone [https://github.com/username/final-project-d-facility.git](https://git
 # 패키지 설치
 pip install -r requirements.txt
 
+# 최초 1회: PDF 벡터화 → output/vectordb 생성
+python ingest.py           
+
 # 앱 실행
 streamlit run app.py
 ```
 실행 후 브라우저가 자동으로 열리며, 열리지 않을 경우 터미널에 표시된 `http://localhost:8501`로 접속하세요.
 
+#### Docker
+```bash
+docker build -t skhu-wayfinder .
+docker run --gpus all -p 8000:8000 -p 8501:8501 skhu-wayfinder
+# 컨테이너 내부에서 /start.sh 가 FastAPI -> Streamlit 순서로 기동
+```
 ---
 
 ## 팀원 소개 및 기여도
