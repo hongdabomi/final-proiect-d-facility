@@ -90,13 +90,16 @@ def handle_chat(request: ChatRequest):
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-#주석 제거 및 변경!
 @app.post("/route", response_model=RouteResponse)
 def get_route(req: RouteRequest):
-    path = calculate_path(req.start, req.end)
-    if path is None:
+    try:
+        path=calculate_path(req.start, req.end)
+        if path is None:
+            return RouteResponse(path=[])
+        return RouteResponse(path=path)
+    except Exception as e:
+        print(f"Route Error:{e}")
         return RouteResponse(path=[])
-    return RouteResponse(path=path)
 
 
 if __name__ == "__main__":
