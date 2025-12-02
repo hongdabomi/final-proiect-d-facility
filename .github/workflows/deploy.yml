@@ -1,32 +1,77 @@
-name: Deploy
+name: Build and Deploy RAG Chatbot Docker Container
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
 
 jobs:
-  deploy:
+  build-and-deploy:
     runs-on: self-hosted
+
     steps:
-      - name: Checkout
+      # 1) 최신 소스 체크아웃
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build image
+      # 2) 이전 컨테이너/포트 충돌 방지: 동일 이름 컨테이너 강제 제거
+      - name: Stop and remove old container (force)
+        shell: powershell
         run: |
-          docker build -t skhu-wayfinder:latest .
-
-      - name: Stop previous container
+          $existing = docker ps -aq --filter "name=^rag-chatbot-app$"
+          if ($existing) {
+            Write-Host "Removing existing rag-chatbot-app container..."
+            docker rm -f $existing
+          }
+          
+      - name: Install Python dependencies for ingest
+        shell: powershell
         run: |
-          docker stop skhu-wayfinder || true
-          docker rm skhu-wayfinder || true
+          $PY = "C:\Program Files\Python311\python.exe"
+          & $PY -m pip install --upgrade pip
+          & $PY -m pip install -r requirements.txt
+          & $PY -m pip install pypdf          
+          
+      - name: Run RAG ingest script
+        shell: powershell
+        run: |
+          echo "Running ingest.py to build vector DB..."
+          & "C:\Program Files\Python311\python.exe" ingest.py
 
+      # 3) 이미지 빌드
+      - name: Build Docker image
+        shell: powershell
+        run: |
+          docker build -t rag-chatbot:latest .
+
+      # 4) 새 컨테이너 실행 (지속/재시작 설정)
       - name: Run new container
+        shell: powershell
         run: |
-          docker run -d \
-            --name skhu-wayfinder \
-            --gpus all \
-            -p 8000:8000 \
-            -p 8501:8501 \
-            --restart unless-stopped \
-            skhu-wayfinder:latest
+          echo "Starting new container..."
+          docker run -d `
+            -p 8000:8000 `
+            -p 8501:8501 `
+            --name rag-chatbot-app `
+            --restart unless-stopped `
+            --gpus all `
+            rag-chatbot:latest
+
+      # 5) 기동 확인(헬스체크 대용): 8501 응답 대기 (최대 ~30초)
+      - name: Wait for UI to be ready
+        shell: powershell
+        run: |
+          $max = 30
+          for ($i=0; $i -lt $max; $i++) {
+            try {
+              $res = Invoke-WebRequest -UseBasicParsing -Uri "http://localhost:8501"
+              if ($res.StatusCode -ge 200 -and $res.StatusCode -lt 500) { break }
+            } catch {}
+            Start-Sleep -Seconds 1
+          }
+
+      # 6) 상태/로그 출력 (디버깅 용이)
+      - name: Show docker status
+        shell: powershell
+        run: |
+          docker ps
+          docker logs rag-chatbot-app --tail 200
