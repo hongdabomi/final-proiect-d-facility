@@ -78,7 +78,7 @@ def get_prompt(series, retriever, tokenizer):
 <답변>\n"""
 
     messages = [
-        {"role": "system", "content": "당신은 성공회대학교 강의실 내부 안내 도우미"},
+        {"role": "system", "content": "당신은 성공회대학교 강의실 내부 안내 도우미, 데이터에 있는 강의실만 대답해."},
         {"role": "user", "content": full_prompt},
     ]
     prompt = tokenizer.apply_chat_template(
